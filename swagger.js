@@ -1,12 +1,17 @@
 const swaggerAutogen = require('swagger-autogen')();
+require('dotenv').config();
+
+const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || 'localhost';
+const SCHEME = process.env.SCHEME || 'https';
 
 const doc = {
   info: {
     title: 'Finance Management API',
     description: 'CRUD API for managing transactions and budgets.'
   },
-  host: 'localhost:3000',
-  schemes: ['http'],
+  host: `${HOST}:${PORT}`,
+  schemes: [SCHEME],
   basePath: '/',
   consumes: ['application/json'],
   produces: ['application/json'],

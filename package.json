@@ -4,10 +4,9 @@
   "description": "A simple finance management API",
   "main": "server.js",
   "scripts": {
-    "prestart": "node swagger.js",
-    "start": "node server.js",
-    "predev": "node swagger.js",
+    "start": "node swagger.js && node server.js",
     "dev": "nodemon server.js",
+    "predev": "node swagger.js",
     "swagger": "node swagger.js"
   },
   "dependencies": {
