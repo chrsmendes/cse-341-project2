@@ -47,6 +47,7 @@ router.get('/:id', async (req, res) => {
 });
 
 const isValidType = (type) => ['income', 'expense'].includes(type);
+const isValidCurrency = (value) => typeof value === 'string' && /^[A-Za-z]{3}$/.test(value);
 
 // POST new transaction
 router.post('/', async (req, res) => {
@@ -63,7 +64,7 @@ router.post('/', async (req, res) => {
        schema: { $ref: '#/definitions/Transaction' }
      }
   */
-  const { amount, description, category, type, date } = req.body;
+  const { amount, description, category, type, date, currency, notes } = req.body;
 
   if (typeof amount !== 'number') {
     return res.status(400).json({ message: 'Amount is required and must be a number' });
@@ -80,15 +81,32 @@ router.post('/', async (req, res) => {
   if (date && Number.isNaN(Date.parse(date))) {
     return res.status(400).json({ message: 'Date, if provided, must be a valid date string' });
   }
+  if (currency !== undefined && !isValidCurrency(currency)) {
+    return res.status(400).json({ message: 'Currency, if provided, must be a 3-letter ISO code string' });
+  }
+  if (notes !== undefined) {
+    if (typeof notes !== 'string' || notes.trim().length === 0 || notes.length > 500) {
+      return res.status(400).json({ message: 'Notes, if provided, must be a non-empty string up to 500 characters' });
+    }
+  }
 
-  const transaction = new Transaction({
+  const transactionData = {
     amount,
-    description,
-    category,
+    description: description.trim(),
+    category: category.trim(),
     type,
     date,
     user: req.user.id
-  });
+  };
+
+  if (currency !== undefined) {
+    transactionData.currency = currency.toUpperCase();
+  }
+  if (notes !== undefined) {
+    transactionData.notes = notes.trim();
+  }
+
+  const transaction = new Transaction(transactionData);
   try {
     const newTransaction = await transaction.save();
     res.status(201).json(newTransaction);
@@ -123,7 +141,7 @@ router.put('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid transaction id' });
   }
   const updates = {};
-  const { amount, description, category, type, date } = req.body;
+  const { amount, description, category, type, date, currency, notes } = req.body;
 
   if (amount !== undefined) {
     if (typeof amount !== 'number') {
@@ -135,13 +153,13 @@ router.put('/:id', async (req, res) => {
     if (typeof description !== 'string' || !description) {
       return res.status(400).json({ message: 'Description must be a non-empty string' });
     }
-    updates.description = description;
+    updates.description = description.trim();
   }
   if (category !== undefined) {
     if (typeof category !== 'string' || !category) {
       return res.status(400).json({ message: 'Category must be a non-empty string' });
     }
-    updates.category = category;
+    updates.category = category.trim();
   }
   if (type !== undefined) {
     if (!isValidType(type)) {
@@ -154,6 +172,18 @@ router.put('/:id', async (req, res) => {
       return res.status(400).json({ message: 'Date must be a valid date string' });
     }
     updates.date = date;
+  }
+  if (currency !== undefined) {
+    if (!isValidCurrency(currency)) {
+      return res.status(400).json({ message: 'Currency must be a 3-letter ISO code string' });
+    }
+    updates.currency = currency.toUpperCase();
+  }
+  if (notes !== undefined) {
+    if (typeof notes !== 'string' || notes.trim().length === 0 || notes.length > 500) {
+      return res.status(400).json({ message: 'Notes must be a non-empty string up to 500 characters' });
+    }
+    updates.notes = notes;
   }
 
   if (Object.keys(updates).length === 0) {

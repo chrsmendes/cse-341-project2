@@ -37,6 +37,10 @@ const doc = {
       category: 'Food',
       type: 'expense',
       date: '2025-10-04T12:34:56.789Z',
+      currency: 'USD',
+      notes: 'Weekly grocery run with coupons applied',
+      createdAt: '2025-10-04T13:00:00.000Z',
+      updatedAt: '2025-10-04T13:05:42.000Z',
       user: '65123abc456def7890123456'
     },
     TransactionInput: {
@@ -44,7 +48,9 @@ const doc = {
       description: 'Grocery shopping',
       category: 'Food',
       type: 'expense',
-      date: '2025-10-04'
+      date: '2025-10-04',
+      currency: 'USD',
+      notes: 'Weekly grocery run with coupons applied'
     },
     Budget: {
       _id: '60f7b2c4f1d2c842d8f0e456',
@@ -53,6 +59,11 @@ const doc = {
       period: 'monthly',
       category: 'Essentials',
       startDate: '2025-10-01T00:00:00.000Z',
+      currency: 'USD',
+      notes: 'Focused on fresh produce and pantry staples',
+      alertsEnabled: true,
+      createdAt: '2025-09-30T18:43:12.123Z',
+      updatedAt: '2025-10-02T08:11:04.987Z',
       user: '65123abc456def7890123456'
     },
     BudgetInput: {
@@ -60,7 +71,10 @@ const doc = {
       limit: 300,
       period: 'monthly',
       category: 'Essentials',
-      startDate: '2025-10-01'
+      startDate: '2025-10-01',
+      currency: 'USD',
+      notes: 'Trim eating out to once a week.',
+      alertsEnabled: false
     },
     User: {
       _id: '65123abc456def7890123456',

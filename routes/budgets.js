@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
        schema: { $ref: '#/definitions/Budget' }
      }
   */
-  const { name, limit, period, category, startDate } = req.body;
+  const { name, limit, period, category, startDate, currency, notes, alertsEnabled } = req.body;
 
   if (!name || typeof name !== 'string') {
     return res.status(400).json({ message: 'Name is required and must be a string' });
@@ -79,15 +79,40 @@ router.post('/', async (req, res) => {
   if (startDate && Number.isNaN(Date.parse(startDate))) {
     return res.status(400).json({ message: 'Start date, if provided, must be a valid date string' });
   }
+  if (currency !== undefined) {
+    if (typeof currency !== 'string' || !/^[A-Za-z]{3}$/.test(currency)) {
+      return res.status(400).json({ message: 'Currency, if provided, must be a 3-letter ISO code string' });
+    }
+  }
+  if (notes !== undefined) {
+    if (typeof notes !== 'string' || notes.trim().length === 0 || notes.length > 500) {
+      return res.status(400).json({ message: 'Notes, if provided, must be a non-empty string up to 500 characters' });
+    }
+  }
+  if (alertsEnabled !== undefined && typeof alertsEnabled !== 'boolean') {
+    return res.status(400).json({ message: 'Alerts enabled flag, if provided, must be a boolean' });
+  }
 
-  const budget = new Budget({
-    name,
+  const budgetData = {
+    name: name.trim(),
     limit,
     period,
-    category,
+    category: category.trim(),
     startDate,
     user: req.user.id
-  });
+  };
+
+  if (currency !== undefined) {
+    budgetData.currency = currency.toUpperCase();
+  }
+  if (notes !== undefined) {
+    budgetData.notes = notes.trim();
+  }
+  if (alertsEnabled !== undefined) {
+    budgetData.alertsEnabled = alertsEnabled;
+  }
+
+  const budget = new Budget(budgetData);
 
   try {
     const newBudget = await budget.save();
@@ -124,13 +149,13 @@ router.put('/:id', async (req, res) => {
   }
 
   const updates = {};
-  const { name, limit, period, category, startDate } = req.body;
+  const { name, limit, period, category, startDate, currency, notes, alertsEnabled } = req.body;
 
   if (name !== undefined) {
     if (typeof name !== 'string' || !name) {
       return res.status(400).json({ message: 'Name must be a non-empty string' });
     }
-    updates.name = name;
+    updates.name = name.trim();
   }
   if (limit !== undefined) {
     if (typeof limit !== 'number') {
@@ -148,13 +173,31 @@ router.put('/:id', async (req, res) => {
     if (typeof category !== 'string' || !category) {
       return res.status(400).json({ message: 'Category must be a non-empty string' });
     }
-    updates.category = category;
+    updates.category = category.trim();
   }
   if (startDate !== undefined) {
     if (Number.isNaN(Date.parse(startDate))) {
       return res.status(400).json({ message: 'Start date must be a valid date string' });
     }
     updates.startDate = startDate;
+  }
+  if (currency !== undefined) {
+    if (typeof currency !== 'string' || !/^[A-Za-z]{3}$/.test(currency)) {
+      return res.status(400).json({ message: 'Currency must be a 3-letter ISO code string' });
+    }
+    updates.currency = currency.toUpperCase();
+  }
+  if (notes !== undefined) {
+    if (typeof notes !== 'string' || notes.trim().length === 0 || notes.length > 500) {
+      return res.status(400).json({ message: 'Notes must be a non-empty string up to 500 characters' });
+    }
+    updates.notes = notes;
+  }
+  if (alertsEnabled !== undefined) {
+    if (typeof alertsEnabled !== 'boolean') {
+      return res.status(400).json({ message: 'Alerts enabled flag must be a boolean' });
+    }
+    updates.alertsEnabled = alertsEnabled;
   }
 
   if (Object.keys(updates).length === 0) {
