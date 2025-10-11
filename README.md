@@ -6,11 +6,24 @@ A simple REST API for managing financial transactions and budgets using Node.js,
 
 1. Clone the repository.
 2. Install dependencies: `npm install`
-3. Create a `.env` file with your MongoDB URI:
+3. Create a `.env` file with your MongoDB URI and authentication secrets:
    ```
    MONGODB_URI=mongodb+srv://your-username:your-password@cluster0.mongodb.net/finance-db?retryWrites=true&w=majority
    PORT=3000
+   SESSION_SECRET=superSecureSessionSecret
+   JWT_SECRET=superSecureJwtSecret
+   JWT_EXPIRES_IN=1h
+   GITHUB_CLIENT_ID=your-github-client-id
+   GITHUB_CLIENT_SECRET=your-github-client-secret
+   GITHUB_CALLBACK_URL=https://your-render-url.onrender.com/api/auth/github/callback
    ```
+     You can generate strong random values for `SESSION_SECRET` and `JWT_SECRET` with:
+
+     ```bash
+     npm run generate-secret
+     ```
+
+     Run the command twice (or copy the output twice) so each secret is unique.
 4. Run the server (Swagger documentation is regenerated automatically before the server starts):
 
 ```bash
@@ -25,12 +38,71 @@ npm run swagger
 
 ## API Endpoints
 
-Two collections are available: `transactions` and `budgets`. Each supports the standard CRUD operations with request validation and consistent error responses.
+Two collections are available: `transactions` and `budgets`. Each supports the standard CRUD operations with request validation and consistent error responses. All routes require a valid Bearer token obtained through the authentication flow and only return or modify data owned by the authenticated user.
+
+## Authentication
+
+### Register (Local Account)
+
+`POST /api/auth/register`
+
+**Request Body:**
+```json
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "Password123!"
+}
+```
+
+**Response:** Returns a JWT and user profile. Passwords are hashed using `bcryptjs` before storage.
+
+### Login (Local Account)
+
+`POST /api/auth/login`
+
+**Request Body:**
+```json
+{
+  "email": "john@example.com",
+  "password": "Password123!"
+}
+```
+
+**Response:** Returns a JWT and user profile.
+
+### GitHub OAuth
+
+1. Navigate to `/api/auth/github` in a browser.
+2. Authenticate with GitHub and approve access.
+3. The callback responds with a JWT and user profile you can use in the Authorization header.
+
+When using Swagger UI:
+
+- Click the **Authorize** button.
+- Paste your token in the dialog **including** the prefix, for example `Bearer eyJhb...`.
+- Once authorized, all protected requests in Swagger automatically include the header—no need to add it manually per route.
+
+> **Note:** Every transaction or budget created through the API is automatically linked to the authenticated user. Any legacy documents created before this feature must be updated with a valid `user` ObjectId to remain accessible.
+
+### Logout
+
+`POST /api/auth/logout`
+
+Clears the server session (when used) and reminds the client to discard the token.
+
+### Protected Profile
+
+`GET /api/auth/profile`
+
+Requires an `Authorization: Bearer <token>` header and returns the authenticated user details.
 
 ### GET /api/transactions
 Retrieve all transactions.
 
-**Response:** Array of transaction objects.
+**Response:** Array of transaction objects (requires Authorization header).
+
+> Only the transactions belonging to the authenticated user are returned.
 
 ### GET /api/transactions/:id
 Retrieve a single transaction by ID.
@@ -76,6 +148,8 @@ Delete a transaction by ID.
 Retrieve all budgets.
 
 **Response:** Array of budget objects.
+
+> Only the budgets belonging to the authenticated user are returned.
 
 ### GET /api/budgets/:id
 Retrieve a single budget by ID.

@@ -10,8 +10,9 @@ const isValidPeriod = (period) => ['weekly', 'monthly', 'annual'].includes(perio
 // GET all budgets
 router.get('/', async (req, res) => {
   // #swagger.tags = ['Budgets']
+  // #swagger.security = [{ BearerAuth: [] }]
   try {
-    const budgets = await Budget.find();
+    const budgets = await Budget.find({ user: req.user.id });
     res.json(budgets);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -21,6 +22,7 @@ router.get('/', async (req, res) => {
 // GET single budget
 router.get('/:id', async (req, res) => {
   /* #swagger.tags = ['Budgets']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['id'] = {
        description: 'Budget ID',
        required: true,
@@ -37,7 +39,7 @@ router.get('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid budget id' });
   }
   try {
-    const budget = await Budget.findById(req.params.id);
+    const budget = await Budget.findOne({ _id: req.params.id, user: req.user.id });
     if (!budget) return res.status(404).json({ message: 'Budget not found' });
     res.json(budget);
   } catch (err) {
@@ -48,6 +50,7 @@ router.get('/:id', async (req, res) => {
 // POST new budget
 router.post('/', async (req, res) => {
   /* #swagger.tags = ['Budgets']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['body'] = {
        in: 'body',
        description: 'Budget data',
@@ -82,7 +85,8 @@ router.post('/', async (req, res) => {
     limit,
     period,
     category,
-    startDate
+    startDate,
+    user: req.user.id
   });
 
   try {
@@ -96,6 +100,7 @@ router.post('/', async (req, res) => {
 // PUT update budget
 router.put('/:id', async (req, res) => {
   /* #swagger.tags = ['Budgets']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['id'] = {
        description: 'Budget ID',
        required: true,
@@ -157,8 +162,8 @@ router.put('/:id', async (req, res) => {
   }
 
   try {
-    const updatedBudget = await Budget.findByIdAndUpdate(
-      req.params.id,
+    const updatedBudget = await Budget.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id },
       updates,
       { new: true, runValidators: true }
     );
@@ -174,6 +179,7 @@ router.put('/:id', async (req, res) => {
 // DELETE budget
 router.delete('/:id', async (req, res) => {
   /* #swagger.tags = ['Budgets']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['id'] = {
        description: 'Budget ID',
        required: true,
@@ -187,7 +193,10 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid budget id' });
   }
   try {
-    const deletedBudget = await Budget.findByIdAndDelete(req.params.id);
+    const deletedBudget = await Budget.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id
+    });
     if (!deletedBudget) {
       return res.status(404).json({ message: 'Budget not found' });
     }

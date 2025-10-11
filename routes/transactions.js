@@ -9,8 +9,9 @@ const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 // GET all transactions
 router.get('/', async (req, res) => {
   // #swagger.tags = ['Transactions']
+  // #swagger.security = [{ BearerAuth: [] }]
   try {
-    const transactions = await Transaction.find();
+    const transactions = await Transaction.find({ user: req.user.id });
     res.json(transactions);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -20,6 +21,7 @@ router.get('/', async (req, res) => {
 // GET single transaction
 router.get('/:id', async (req, res) => {
   /* #swagger.tags = ['Transactions']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['id'] = {
        description: 'Transaction ID',
        required: true,
@@ -36,7 +38,7 @@ router.get('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid transaction id' });
   }
   try {
-    const transaction = await Transaction.findById(req.params.id);
+    const transaction = await Transaction.findOne({ _id: req.params.id, user: req.user.id });
     if (!transaction) return res.status(404).json({ message: 'Transaction not found' });
     res.json(transaction);
   } catch (err) {
@@ -49,6 +51,7 @@ const isValidType = (type) => ['income', 'expense'].includes(type);
 // POST new transaction
 router.post('/', async (req, res) => {
   /* #swagger.tags = ['Transactions']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['body'] = {
        in: 'body',
        description: 'Transaction data',
@@ -83,7 +86,8 @@ router.post('/', async (req, res) => {
     description,
     category,
     type,
-    date
+    date,
+    user: req.user.id
   });
   try {
     const newTransaction = await transaction.save();
@@ -96,6 +100,7 @@ router.post('/', async (req, res) => {
 // PUT update transaction
 router.put('/:id', async (req, res) => {
   /* #swagger.tags = ['Transactions']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['id'] = {
        description: 'Transaction ID',
        required: true,
@@ -156,8 +161,8 @@ router.put('/:id', async (req, res) => {
   }
 
   try {
-    const updatedTransaction = await Transaction.findByIdAndUpdate(
-      req.params.id,
+    const updatedTransaction = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id },
       updates,
       { new: true, runValidators: true }
     );
@@ -171,6 +176,7 @@ router.put('/:id', async (req, res) => {
 // DELETE transaction
 router.delete('/:id', async (req, res) => {
   /* #swagger.tags = ['Transactions']
+  #swagger.security = [{ BearerAuth: [] }]
      #swagger.parameters['id'] = {
        description: 'Transaction ID',
        required: true,
@@ -184,7 +190,10 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid transaction id' });
   }
   try {
-    const deletedTransaction = await Transaction.findByIdAndDelete(req.params.id);
+    const deletedTransaction = await Transaction.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id
+    });
     if (!deletedTransaction) return res.status(404).json({ message: 'Transaction not found' });
     res.json({ message: 'Transaction deleted' });
   } catch (err) {
